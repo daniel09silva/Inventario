@@ -4,12 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 // Screens
 import '../screens/auth/login_screen.dart';
-import '../screens/home/dashboard_screen.dart';
+import '../screens/main_navigation_screen.dart';
 import '../screens/products/products_list_screen.dart';
 import '../screens/products/product_form_screen.dart';
 import '../screens/transactions/transactions_screen.dart';
 import '../screens/transactions/transaction_form_screen.dart';
 import '../screens/categories/categories_screen.dart';
+import '../screens/reports/sales_flow_screen.dart';
 import '../screens/admin/users_screen.dart';
 import '../screens/admin/roles_screen.dart';
 
@@ -40,7 +41,7 @@ class AppRouter {
       ),
       GoRoute(
         path: '/',
-        builder: (context, state) => const DashboardScreen(),
+        builder: (context, state) => const MainNavigationScreen(),
       ),
       GoRoute(
         path: '/products',
@@ -72,6 +73,10 @@ class AppRouter {
             builder: (context, state) => const TransactionFormScreen(),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/sales-flow',
+        builder: (context, state) => const SalesFlowScreen(),
       ),
       GoRoute(
         path: '/admin/users',

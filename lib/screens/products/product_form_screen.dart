@@ -79,16 +79,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     
     setState(() => _isLoading = true);
     try {
-      final product = Product(
-        id: widget.productId ?? '', // Se ignora en Supabase al insertar
-        name: _nameController.text.trim(),
-        description: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
-        barcode: _barcodeController.text.trim().isEmpty ? null : _barcodeController.text.trim(),
-        price: double.parse(_priceController.text),
-        stockQuantity: int.parse(_stockController.text),
-        categoryId: _selectedCategory?.id,
-      );
-
+final product = Product(
+  id: widget.productId ?? '',
+  nombre: _nameController.text.trim(),
+  descripcion: _descriptionController.text.trim().isEmpty ? null : _descriptionController.text.trim(),
+  codigoBarras: _barcodeController.text.trim().isEmpty ? null : _barcodeController.text.trim(),
+  precio: double.parse(_priceController.text),
+  stock: int.parse(_stockController.text),
+  categoryId: _selectedCategory?.id,
+);
       if (widget.productId == null) {
         await _productRepo.create(product);
       } else {

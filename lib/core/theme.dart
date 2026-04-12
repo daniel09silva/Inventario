@@ -28,6 +28,109 @@ class AppTheme {
   static const Color textPrimaryColor = textPrimary;
   static const Color textSecondaryColor = textSecondary;
 
+  static ThemeData get lightTheme {
+    return ThemeData(
+      brightness: Brightness.light,
+      scaffoldBackgroundColor: const Color(0xFFF6F8FA),
+      primaryColor: accentGreen,
+      colorScheme: const ColorScheme.light(
+        primary: accentGreen,
+        secondary: accentBlue,
+        surface: Color(0xFFFFFFFF),
+        error: accentRed,
+        background: Color(0xFFF6F8FA),
+        onSurface: Color(0xFF24292E),
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: const Color(0xFFF6F8FA),
+        elevation: 0,
+        centerTitle: false,
+        iconTheme: const IconThemeData(color: Color(0xFF24292E)),
+        titleTextStyle: GoogleFonts.outfit(
+          color: const Color(0xFF24292E),
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      dividerTheme: const DividerThemeData(
+        color: Color(0xFFD0D7DE),
+        thickness: 1,
+      ),
+      textTheme: GoogleFonts.interTextTheme(
+        ThemeData(brightness: Brightness.light).textTheme,
+      ).copyWith(
+        displayLarge: GoogleFonts.outfit(color: const Color(0xFF24292E), fontWeight: FontWeight.bold),
+        displayMedium: GoogleFonts.outfit(color: const Color(0xFF24292E), fontWeight: FontWeight.bold),
+        displaySmall: GoogleFonts.outfit(color: const Color(0xFF24292E), fontWeight: FontWeight.bold),
+        headlineMedium: GoogleFonts.outfit(color: const Color(0xFF24292E), fontWeight: FontWeight.w600),
+        titleLarge: GoogleFonts.outfit(color: const Color(0xFF24292E), fontWeight: FontWeight.w700),
+        bodyLarge: const TextStyle(color: Color(0xFF24292E)),
+        bodyMedium: const TextStyle(color: Color(0xFF586069)),
+      ),
+      cardTheme: CardThemeData(
+        color: const Color(0xFFFFFFFF),
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: Color(0xFFD0D7DE), width: 1),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: accentGreen,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 14),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF586069),
+          side: const BorderSide(color: Color(0xFFD0D7DE)),
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xFFFFFFFF),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD0D7DE)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFD0D7DE)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: accentGreen, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: accentRed),
+        ),
+        labelStyle: const TextStyle(color: Color(0xFF586069), fontSize: 13),
+        hintStyle: TextStyle(color: const Color(0xFF586069).withOpacity(0.5)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      ),
+      listTileTheme: const ListTileThemeData(
+        iconColor: accentGreen,
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: accentGreen,
+        foregroundColor: Colors.white,
+      ),
+    );
+  }
+
   static ThemeData get darkTheme {
     return ThemeData(
       brightness: Brightness.dark,

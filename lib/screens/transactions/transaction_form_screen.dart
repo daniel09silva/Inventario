@@ -28,6 +28,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   final _quantityController = TextEditingController(text: '1');
   final _notesController = TextEditingController();
 
+  // Gestión de Cajas
+  bool _isByBox = false;
+  final _boxNameController = TextEditingController();
+  final _boxesCountController = TextEditingController(text: '1');
+  final _unitsPerBoxController = TextEditingController(text: '12'); // Default sugerido
+
   @override
   void initState() {
     super.initState();
@@ -58,7 +64,15 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
       return;
     }
     
-    final quantity = int.parse(_quantityController.text);
+    int quantity = 0;
+    
+    if (_isByBox) {
+      final boxes = int.tryParse(_boxesCountController.text) ?? 0;
+      final perBox = int.tryParse(_unitsPerBoxController.text) ?? 0;
+      quantity = boxes * perBox;
+    } else {
+      quantity = int.parse(_quantityController.text);
+    }
     
     // Validación de salida contra stock
     if (_transactionType == 'OUT' && quantity > _selectedProduct!.stockQuantity) {
@@ -80,6 +94,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
         quantity: quantity,
         transactionDate: DateTime.now(),
         notes: _notesController.text.trim().isEmpty ? null : _notesController.text.trim(),
+        boxName: _isByBox ? _boxNameController.text.trim() : null,
+        unitsPerBox: _isByBox ? int.tryParse(_unitsPerBoxController.text) : null,
       );
 
       await _transactionRepo.registerTransaction(tx);
@@ -105,6 +121,9 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   void dispose() {
     _quantityController.dispose();
     _notesController.dispose();
+    _boxNameController.dispose();
+    _boxesCountController.dispose();
+    _unitsPerBoxController.dispose();
     super.dispose();
   }
 
@@ -197,8 +216,8 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                   ],
                                 ),
                               ),
-                              const SizedBox(height: 32),
-                              
+                              const SizedBox(height: 24),
+
                               DropdownButtonFormField<Product>(
                                 decoration: const InputDecoration(
                                   labelText: "Producto *",
@@ -214,24 +233,94 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                                 }).toList(),
                                 value: _selectedProduct,
                                 onChanged: (Product? data) => setState(() => _selectedProduct = data),
+                                validator: (val) => val == null ? 'Seleccione un producto' : null,
                               ),
                               const SizedBox(height: 24),
-                              
-                              TextFormField(
-                                controller: _quantityController,
-                                decoration: const InputDecoration(
-                                  labelText: 'Cantidad *',
-                                  prefixIcon: Icon(Icons.numbers_rounded, size: 20, color: AppTheme.textSecondary),
+
+                              if (_transactionType == 'IN') ...[
+
+                                SwitchListTile(
+                                  title: const Text('¿Ingreso por Caja?', style: TextStyle(fontSize: 14)),
+                                  subtitle: const Text('Calcula el total multiplicando cajas x unidades'),
+                                  value: _isByBox,
+                                  activeColor: AppTheme.primaryColor,
+                                  onChanged: (val) => setState(() => _isByBox = val),
                                 ),
-                                keyboardType: TextInputType.number,
-                                validator: (val) {
-                                  if (val == null || val.isEmpty) return 'Requerido';
-                                  final num = int.tryParse(val);
-                                  if (num == null || num <= 0) return 'Debe ser mayor a 0';
-                                  return null;
-                                },
-                              ),
+                                const SizedBox(height: 12),
+                              ],
+
+                              if (_isByBox && _transactionType == 'IN') ...[
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 3,
+                                      child: TextFormField(
+                                        controller: _boxNameController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Nombre de Caja / Lote',
+                                          hintText: 'Ej: Caja Rojo-A1',
+                                          prefixIcon: Icon(Icons.inventory_rounded, size: 20),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      flex: 2,
+                                      child: TextFormField(
+                                        controller: _boxesCountController,
+                                        decoration: const InputDecoration(labelText: 'Cant. Cajas'),
+                                        keyboardType: TextInputType.number,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                TextFormField(
+                                  controller: _unitsPerBoxController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Unidades por Caja',
+                                    prefixIcon: Icon(Icons.grid_view_rounded, size: 20),
+                                  ),
+                                  keyboardType: TextInputType.number,
+                                  onChanged: (_) => setState(() {}), // Para actualizar preview
+                                ),
+                                const SizedBox(height: 12),
+                                if (_boxesCountController.text.isNotEmpty && _unitsPerBoxController.text.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: AppTheme.primaryColor.withValues(alpha: 0.1),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        const Icon(Icons.info_outline, size: 16, color: AppTheme.primaryColor),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Se registrarán ${(int.tryParse(_boxesCountController.text) ?? 0) * (int.tryParse(_unitsPerBoxController.text) ?? 0)} unidades en total.',
+                                          style: const TextStyle(color: AppTheme.primaryColor, fontWeight: FontWeight.bold),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ] else ...[
+                                TextFormField(
+                                  controller: _quantityController,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Cantidad *',
+                                    prefixIcon: Icon(Icons.numbers_rounded, size: 20, color: AppTheme.textSecondary),
+                                  ),
+                                  keyboardType: TextInputType.number,
+                                  validator: (val) {
+                                    if (val == null || val.isEmpty) return 'Requerido';
+                                    final num = int.tryParse(val);
+                                    if (num == null || num <= 0) return 'Debe ser mayor a 0';
+                                    return null;
+                                  },
+                                ),
+                              ],
                               const SizedBox(height: 24),
+
                               
                               TextFormField(
                                 controller: _notesController,

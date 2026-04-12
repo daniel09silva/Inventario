@@ -80,6 +80,13 @@ class AppSidebar extends StatelessWidget {
                   route: '/transactions',
                   isActive: currentRoute.startsWith('/transactions'),
                 ),
+                _buildNavItem(
+                  context,
+                  title: 'Flujo de Ventas',
+                  icon: Icons.point_of_sale_outlined,
+                  route: '/sales-flow',
+                  isActive: currentRoute.startsWith('/sales-flow'),
+                ),
                 if (isAdmin) ...[
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),

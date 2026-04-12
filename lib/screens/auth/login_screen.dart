@@ -75,21 +75,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.inventory_2,
-                    size: 80,
-                    color: AppTheme.primaryColor,
+                  Image.asset(
+                    'assets/images/Login.png',
+                    height: 180,
                   ).animate().scale(duration: 600.ms, curve: Curves.easeOutBack),
-                  const SizedBox(height: 24),
-                  Text(
-                    'INVENTARIO',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                          letterSpacing: 4,
-                          color: AppTheme.textPrimaryColor,
-                        ),
-                  ).animate().fadeIn(delay: 200.ms),
-                  const SizedBox(height: 8),
+
                   Text(
                     'Inicia sesión para continuar',
                     textAlign: TextAlign.center,

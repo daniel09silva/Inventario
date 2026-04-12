@@ -9,6 +9,9 @@ class InventoryTransaction {
   final String? notes;
   final Product? product;
   final String? userEmail;
+  final String? empresaId;
+  final String? boxName;
+  final int? unitsPerBox;
 
   InventoryTransaction({
     required this.id,
@@ -19,6 +22,9 @@ class InventoryTransaction {
     this.notes,
     this.product,
     this.userEmail,
+    this.empresaId,
+    this.boxName,
+    this.unitsPerBox,
   });
 
   factory InventoryTransaction.fromJson(Map<String, dynamic> json) {
@@ -31,6 +37,9 @@ class InventoryTransaction {
       notes: json['notes'] as String?,
       product: json['products'] != null ? Product.fromJson(json['products']) : null,
       userEmail: json['profiles'] != null ? json['profiles']['email'] as String : null,
+      empresaId: json['empresa_id'] as String?,
+      boxName: json['box_name'] as String?,
+      unitsPerBox: json['units_per_box'] as int?,
     );
   }
 
@@ -42,6 +51,9 @@ class InventoryTransaction {
       'quantity': quantity,
       'transaction_date': transactionDate.toIso8601String(),
       if (notes != null) 'notes': notes,
+      'empresa_id': empresaId,
+      'box_name': boxName,
+      'units_per_box': unitsPerBox,
       // user_id is automatically assigned by DB default or by Repository.
     };
   }
@@ -55,6 +67,9 @@ class InventoryTransaction {
     String? notes,
     Product? product,
     String? userEmail,
+    String? empresaId,
+    String? boxName,
+    int? unitsPerBox,
   }) {
     return InventoryTransaction(
       id: id ?? this.id,
@@ -65,6 +80,9 @@ class InventoryTransaction {
       notes: notes ?? this.notes,
       product: product ?? this.product,
       userEmail: userEmail ?? this.userEmail,
+      empresaId: empresaId ?? this.empresaId,
+      boxName: boxName ?? this.boxName,
+      unitsPerBox: unitsPerBox ?? this.unitsPerBox,
     );
   }
 }
