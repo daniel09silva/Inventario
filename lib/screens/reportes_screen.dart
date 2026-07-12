@@ -5,6 +5,7 @@ import 'main_navigation_screen.dart';
 import 'dart:io';
 import 'package:excel/excel.dart' as xls;
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -36,15 +37,6 @@ class _ReportesScreenState extends State<ReportesScreen> {
       _error = null;
     });
     try {
-      // Total de productos
-      final prods = await _client.from('products').select('id');
-      _totalProductos = prods.length;
-
-      // Productos con stock bajo
-      final lowStock = await _client.from('products').select('id').lt('stock_quantity', 5);
-      _stockBajo = lowStock.length;
-
-      // Ventas del mes
       final empresaId = AuthService().currentEmpresaId;
       if (empresaId == null) {
         setState(() {
@@ -53,6 +45,16 @@ class _ReportesScreenState extends State<ReportesScreen> {
         });
         return;
       }
+
+      // Total de productos (filtrado por empresa)
+      final prods = await _client.from('products').select('id').eq('empresa_id', empresaId);
+      _totalProductos = prods.length;
+
+      // Productos con stock bajo (filtrado por empresa)
+      final lowStock = await _client.from('products').select('id').eq('empresa_id', empresaId).lt('stock_quantity', 5);
+      _stockBajo = lowStock.length;
+
+      // Ventas del mes
       
       final now = DateTime.now();
       final startOfMonth = DateTime(now.year, now.month, 1).toIso8601String();
@@ -83,8 +85,11 @@ class _ReportesScreenState extends State<ReportesScreen> {
 
   void _showLowStockProducts() async {
     try {
+      final empId = AuthService().currentEmpresaId;
+      if (empId == null) return;
       final data = await _client.from('products')
           .select('name, stock_quantity, barcode')
+          .eq('empresa_id', empId)
           .lt('stock_quantity', 5)
           .order('stock_quantity');
 
@@ -237,7 +242,7 @@ class _ReportesScreenState extends State<ReportesScreen> {
             if (AuthService().currentEmpresaNombre != null)
               Text(
                 AuthService().currentEmpresaNombre!,
-                style: const TextStyle(fontSize: 12, color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 12, color: AppTheme.accentGreen, fontWeight: FontWeight.bold),
               ),
           ],
         ),
@@ -257,14 +262,14 @@ class _ReportesScreenState extends State<ReportesScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildStatCard('Ventas del Mes', 'S/ ${_ventasMes.toStringAsFixed(2)}', Icons.calendar_month, Colors.green, null),
+                        _buildStatCard('Ventas del Mes', 'S/ ${_ventasMes.toStringAsFixed(2)}', Icons.trending_up_rounded, AppTheme.accentGreen, null),
                         const SizedBox(height: 12),
-                        _buildStatCard('Total Productos', '$_totalProductos', Icons.inventory_2, Colors.blue, () {
+                        _buildStatCard('Total Productos', '$_totalProductos', Icons.inventory_2_rounded, AppTheme.accentBlue, () {
                           final nav = context.findAncestorStateOfType<MainNavigationScreenState>();
-                          nav?.changeTab(2);
+                          nav?.changeTab(3);
                         }),
                         const SizedBox(height: 12),
-                        _buildStatCard('Stock Bajo', '$_stockBajo', Icons.warning_amber, Colors.orange, _showLowStockProducts),
+                        _buildStatCard('Stock Bajo', '$_stockBajo', Icons.warning_amber_rounded, AppTheme.accentOrange, _showLowStockProducts),
                         const SizedBox(height: 24),
                         
                         Row(
@@ -273,9 +278,8 @@ class _ReportesScreenState extends State<ReportesScreen> {
                             const Text('Exportar Reporte', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                             ElevatedButton.icon(
                               onPressed: _exportExcel,
-                              icon: const Icon(Icons.file_download),
-                              label: const Text('EXCEL'),
-                              style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                              icon: const Icon(Icons.table_chart_outlined),
+                              label: const Text('Exportar Excel'),
                             ),
                           ],
                         ),
@@ -347,7 +351,7 @@ class _ReportesScreenState extends State<ReportesScreen> {
             DataCell(Text('S/ ${(v['total'] as num).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
             DataCell(Text(v['metodo_pago'] ?? '-')),
             DataCell(IconButton(
-              icon: const Icon(Icons.visibility, color: Colors.blueAccent, size: 20),
+              icon: const Icon(Icons.visibility_outlined, color: AppTheme.accentGreen, size: 20),
               onPressed: () => _showSaleDetailModal(v),
             )),
           ]);

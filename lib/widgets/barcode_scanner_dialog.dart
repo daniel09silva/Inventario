@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../core/theme.dart';
 
 /// Widget reutilizable que abre la cámara para escanear códigos de barras.
 /// Retorna el código escaneado como String, o null si se cancela.
@@ -45,7 +46,7 @@ class _BarcodeScannerDialogState extends State<BarcodeScannerDialog> {
               // Header
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                color: Colors.blueAccent,
+                color: AppTheme.accentGreen,
                 child: Row(
                   children: [
                     const Icon(Icons.qr_code_scanner, color: Colors.white),

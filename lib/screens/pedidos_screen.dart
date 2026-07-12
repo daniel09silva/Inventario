@@ -5,6 +5,7 @@ import '../models/product.dart';
 import '../repositories/product_repository.dart';
 import '../widgets/barcode_scanner_dialog.dart';
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 
 class PedidosScreen extends StatefulWidget {
   const PedidosScreen({super.key});
@@ -41,7 +42,7 @@ class _PedidosScreenState extends State<PedidosScreen> with SingleTickerProvider
             if (AuthService().currentEmpresaNombre != null)
               Text(
                 AuthService().currentEmpresaNombre!,
-                style: const TextStyle(fontSize: 12, color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 12, color: AppTheme.accentGreen, fontWeight: FontWeight.bold),
               ),
           ],
         ),
@@ -61,7 +62,7 @@ class _PedidosScreenState extends State<PedidosScreen> with SingleTickerProvider
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: Colors.blueAccent,
+          indicatorColor: AppTheme.accentGreen,
           tabs: const [
             Tab(icon: Icon(Icons.add_shopping_cart, size: 20), text: 'Nuevo Pedido'),
             Tab(icon: Icon(Icons.pending_actions, size: 20), text: 'Pendientes'),
@@ -305,7 +306,7 @@ class _NuevoPedidoTabState extends State<_NuevoPedidoTab> {
                   title: Text(product.name),
                   subtitle: Text('Stock: ${product.stockQuantity} | S/ ${product.price.toStringAsFixed(2)}'),
                   trailing: IconButton(
-                    icon: const Icon(Icons.add_circle, color: Colors.blueAccent),
+                    icon: const Icon(Icons.add_circle, color: AppTheme.accentGreen),
                     onPressed: () {
                       _addToCart(product);
                       _searchController.clear();
@@ -367,7 +368,7 @@ class _NuevoPedidoTabState extends State<_NuevoPedidoTab> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text('Total:', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  Text('S/ ${_total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blueAccent)),
+                  Text('S/ ${_total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.accentGreen)),
                 ],
               ),
               const SizedBox(height: 16),
@@ -376,7 +377,6 @@ class _NuevoPedidoTabState extends State<_NuevoPedidoTab> {
                 height: 50,
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blueAccent,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
                   onPressed: _cart.isEmpty ? null : _processPedido,
@@ -501,13 +501,13 @@ class _PedidosPendientesTabState extends State<_PedidosPendientesTab> {
       itemCount: _pendientes.length,
       itemBuilder: (context, index) {
         final p = _pendientes[index];
-        final idCorto = p['id'].toString().substring(0, 8);
+        final numeroPedido = _pendientes.length - index;
         final isDark = Theme.of(context).brightness == Brightness.dark;
-        
+
         return Card(
           margin: const EdgeInsets.symmetric(vertical: 6),
           child: ExpansionTile(
-            title: Text('Pedido #$idCorto', style: const TextStyle(fontWeight: FontWeight.bold)),
+            title: Text('Pedido #$numeroPedido', style: const TextStyle(fontWeight: FontWeight.bold)),
             subtitle: Text('S/ ${(p['total'] as num).toStringAsFixed(2)} - PENDIENTE', style: const TextStyle(color: Colors.orange)),
             children: [
               ...((p['detalle_ventas'] as List? ?? []).map((d) {

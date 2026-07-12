@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'main_navigation_screen.dart';
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
 class DashboardPosScreen extends StatefulWidget {
@@ -61,39 +62,58 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
         return;
       }
 
-      // Total productos
-      final prods = await _client.from('products').select('id').eq('empresa_id', empresaId);
-      _totalProductos = prods.length;
-
-      // Stock bajo
-      final lowStock = await _client.from('products').select('id').eq('empresa_id', empresaId).lt('stock_quantity', 5);
-      _stockBajo = lowStock.length;
-
-      // Ventas del mes
       final now = DateTime.now();
-      final startOfMonth = DateTime(now.year, now.month, 1).toIso8601String();
-      try {
-        final salesMonth = await _client.from('ventas')
+      final startOfMonth  = DateTime(now.year, now.month, 1).toIso8601String();
+      final startOfYear   = DateTime(_selectedYear, 1, 1).toIso8601String();
+      final endOfYear     = DateTime(_selectedYear + 1, 1, 1).toIso8601String();
+
+      // ── 4 queries en paralelo en lugar de 16 secuenciales ──────────
+      final results = await Future.wait([
+        // 1. Productos (total + stock bajo — una sola query)
+        _client.from('products')
+            .select('id, stock_quantity')
+            .eq('empresa_id', empresaId),
+        // 2. Ventas del mes actual
+        _client.from('ventas')
             .select('total')
             .eq('empresa_id', empresaId)
             .eq('estado', 'PAGADO')
-            .gte('fecha', startOfMonth);
-        _ventasMes = _sumTotal(salesMonth);
-      } catch (_) { _ventasMes = 0; }
-
-      // Ventas recientes
-      try {
-        final recent = await _client.from('ventas')
+            .gte('fecha', startOfMonth),
+        // 3. Ventas recientes con detalle
+        _client.from('ventas')
             .select('*, detalle_ventas(*, products(name))')
             .eq('empresa_id', empresaId)
             .eq('estado', 'PAGADO')
             .order('fecha', ascending: false)
-            .limit(10);
-        _ventasRecientes = List<Map<String, dynamic>>.from(recent);
-      } catch (_) { _ventasRecientes = []; }
+            .limit(10),
+        // 4. Todas las ventas del año (se agrupa por mes en el cliente)
+        _client.from('ventas')
+            .select('total, fecha')
+            .eq('empresa_id', empresaId)
+            .eq('estado', 'PAGADO')
+            .gte('fecha', startOfYear)
+            .lt('fecha', endOfYear),
+      ]);
 
-      // Gráfico anual
-      await _loadYearlyChart();
+      // Procesar productos
+      final allProducts = results[0] as List;
+      _totalProductos = allProducts.length;
+      _stockBajo      = allProducts.where((p) => (p['stock_quantity'] as num) < 5).length;
+
+      // Procesar ventas del mes
+      _ventasMes = _sumTotal(results[1] as List);
+
+      // Procesar ventas recientes
+      _ventasRecientes = List<Map<String, dynamic>>.from(results[2] as List);
+
+      // Agrupar ventas del año por mes (client-side, sin queries extra)
+      _ventasMensuales = List.filled(12, 0.0);
+      for (final sale in results[3] as List) {
+        try {
+          final mes = DateTime.parse(sale['fecha']).toLocal().month - 1;
+          _ventasMensuales[mes] += (sale['total'] as num).toDouble();
+        } catch (_) {}
+      }
 
       setState(() => _isLoading = false);
     } catch (e) {
@@ -110,23 +130,30 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
     return total;
   }
 
+  /// Recarga solo el gráfico al cambiar de año (1 query en lugar de 12)
   Future<void> _loadYearlyChart() async {
-    _ventasMensuales = List.filled(12, 0.0);
     final empresaId = AuthService().currentEmpresaId;
     if (empresaId == null) return;
-    
-    for (int m = 1; m <= 12; m++) {
-      final start = DateTime(_selectedYear, m, 1);
-      final end = DateTime(_selectedYear, m + 1, 1);
-      try {
-        final sales = await _client.from('ventas').select('total')
-            .eq('empresa_id', empresaId)
-            .eq('estado', 'PAGADO')
-            .gte('fecha', start.toIso8601String())
-            .lt('fecha', end.toIso8601String());
-        _ventasMensuales[m - 1] = _sumTotal(sales);
-      } catch (_) {}
-    }
+
+    final startOfYear = DateTime(_selectedYear, 1, 1).toIso8601String();
+    final endOfYear   = DateTime(_selectedYear + 1, 1, 1).toIso8601String();
+
+    try {
+      final sales = await _client.from('ventas')
+          .select('total, fecha')
+          .eq('empresa_id', empresaId)
+          .eq('estado', 'PAGADO')
+          .gte('fecha', startOfYear)
+          .lt('fecha', endOfYear);
+
+      _ventasMensuales = List.filled(12, 0.0);
+      for (final sale in sales) {
+        try {
+          final mes = DateTime.parse(sale['fecha']).toLocal().month - 1;
+          _ventasMensuales[mes] += (sale['total'] as num).toDouble();
+        } catch (_) {}
+      }
+    } catch (_) {}
   }
 
   void _showSaleDetailModal(Map<String, dynamic> sale) {
@@ -403,7 +430,7 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
             if (AuthService().currentEmpresaNombre != null)
               Text(
                 AuthService().currentEmpresaNombre!,
-                style: const TextStyle(fontSize: 12, color: Colors.blueAccent, fontWeight: FontWeight.bold),
+                style: const TextStyle(fontSize: 12, color: AppTheme.accentGreen, fontWeight: FontWeight.bold),
               ),
           ],
         ),
@@ -429,7 +456,7 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
                     height: 120,
                   ).animate().shimmer(duration: 2.seconds),
                   const SizedBox(height: 32),
-                  const CircularProgressIndicator(),
+                  const CircularProgressIndicator(color: AppTheme.accentGreen),
                   const SizedBox(height: 16),
                   const Text('Cargando dashboard...'),
                 ],
@@ -490,7 +517,8 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
                             onPressed: _showExportDialog,
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.all(14),
-                              side: const BorderSide(color: Colors.blueAccent),
+                              foregroundColor: AppTheme.accentGreen,
+                              side: const BorderSide(color: AppTheme.accentGreen),
                             ),
                           ),
                         ),
@@ -516,14 +544,13 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
       mainAxisSpacing: 12,
       childAspectRatio: 1.6,
       children: [
-        _buildStatCard('Ventas del Mes', 'S/ ${_ventasMes.toStringAsFixed(2)}', Icons.calendar_month, Colors.green, null),
-        _buildStatCard('Total Productos', '$_totalProductos', Icons.inventory_2, Colors.blue, () {
-          // Navegar a tab Inventario (index 2)
+        _buildStatCard('Ventas del Mes', 'S/ ${_ventasMes.toStringAsFixed(2)}', Icons.trending_up_rounded, AppTheme.accentGreen, null),
+        _buildStatCard('Total Productos', '$_totalProductos', Icons.inventory_2_rounded, AppTheme.accentBlue, () {
           final nav = context.findAncestorStateOfType<MainNavigationScreenState>();
-          nav?.changeTab(2);
+          nav?.changeTab(3);
         }),
-        _buildStatCard('Stock Bajo', '$_stockBajo', Icons.warning_amber, Colors.orange, _showLowStockProducts),
-        _buildStatCard('Ventas Recientes', '${_ventasRecientes.length}', Icons.receipt_long, Colors.purple, null),
+        _buildStatCard('Stock Bajo', '$_stockBajo', Icons.warning_amber_rounded, AppTheme.accentOrange, _showLowStockProducts),
+        _buildStatCard('Ventas Recientes', '${_ventasRecientes.length}', Icons.receipt_long_rounded, const Color(0xFFB27FFA), null),
       ],
     );
   }
@@ -599,7 +626,7 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
             return BarChartGroupData(x: idx, barRods: [
               BarChartRodData(
                 toY: _ventasMensuales[idx],
-                color: Colors.blueAccent,
+                color: AppTheme.accentGreen,
                 width: 16,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                 backDrawRodData: BackgroundBarChartRodData(show: true, toY: chartMaxY, color: Colors.grey.shade900),
@@ -628,7 +655,7 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
           scrollDirection: Axis.horizontal,
           child: DataTable(
             columnSpacing: 20,
-            headingRowColor: WidgetStateProperty.all(Colors.blueAccent.withValues(alpha: 0.15)),
+            headingRowColor: WidgetStateProperty.all(AppTheme.accentGreen.withValues(alpha: 0.12)),
             columns: const [
               DataColumn(label: Text('#', style: TextStyle(fontWeight: FontWeight.bold))),
               DataColumn(label: Text('Fecha', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -647,7 +674,7 @@ class _DashboardPosScreenState extends State<DashboardPosScreen> {
                 DataCell(Text('S/ ${(v['total'] as num).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green))),
                 DataCell(Text(v['metodo_pago'] ?? '-', style: const TextStyle(fontSize: 12))),
                 DataCell(IconButton(
-                  icon: const Icon(Icons.visibility, color: Colors.blueAccent, size: 20),
+                  icon: const Icon(Icons.visibility, color: AppTheme.accentGreen, size: 20),
                   onPressed: () => _showSaleDetailModal(v),
                 )),
               ]);

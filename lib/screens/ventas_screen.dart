@@ -5,6 +5,7 @@ import '../models/product.dart';
 import '../repositories/product_repository.dart';
 import '../widgets/barcode_scanner_dialog.dart';
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 
 class VentasScreen extends StatefulWidget {
   const VentasScreen({super.key});
@@ -180,6 +181,19 @@ class _VentasScreenState extends State<VentasScreen> {
     }
   }
 
+  DropdownMenuItem<String> _buildPaymentItem(String label, IconData icon) {
+    return DropdownMenuItem(
+      value: label,
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AppTheme.accentGreen),
+          const SizedBox(width: 10),
+          Text(label),
+        ],
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -259,35 +273,82 @@ class _VentasScreenState extends State<VentasScreen> {
           // --- Carrito ---
           Expanded(
             child: _cart.isEmpty
-                ? const Center(child: Text('Carrito vacío\nBusca un producto para agregarlo', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey, fontSize: 16)))
+                ? Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.shopping_cart_outlined, size: 64, color: AppTheme.textSecondary.withValues(alpha: 0.4)),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Carrito vacío',
+                          style: TextStyle(color: AppTheme.textSecondary, fontSize: 17, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Busca un producto para agregarlo',
+                          style: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.6), fontSize: 13),
+                        ),
+                      ],
+                    ),
+                  )
                 : ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                     itemCount: _cart.length,
                     itemBuilder: (context, index) {
                       final item = _cart[index];
                       final product = item['product'] as Product;
                       final qty = item['quantity'] as int;
-                      return ListTile(
-                        title: Text(product.name),
-                        subtitle: Text('S/ ${product.price.toStringAsFixed(2)} x $qty'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: () => _updateQuantity(index, qty - 1),
-                            ),
-                            Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => _updateQuantity(index, qty + 1),
-                            ),
-                            const SizedBox(width: 8),
-                            Text('S/ ${(product.price * qty).toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _removeFromCart(index),
-                            ),
-                          ],
+                      return Card(
+                        margin: const EdgeInsets.symmetric(vertical: 4),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(product.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                                    const SizedBox(height: 2),
+                                    Text('S/ ${product.price.toStringAsFixed(2)} c/u', style: TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                                  ],
+                                ),
+                              ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  InkWell(
+                                    onTap: () => _updateQuantity(index, qty - 1),
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: const Icon(Icons.remove_circle_outline, size: 22, color: AppTheme.accentRed),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                                    child: Text('$qty', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                                  ),
+                                  InkWell(
+                                    onTap: () => _updateQuantity(index, qty + 1),
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: const Icon(Icons.add_circle_outline, size: 22, color: AppTheme.accentGreen),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'S/ ${(product.price * qty).toStringAsFixed(2)}',
+                                    style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.accentGreen, fontSize: 14),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  InkWell(
+                                    onTap: () => _removeFromCart(index),
+                                    borderRadius: BorderRadius.circular(20),
+                                    child: const Padding(
+                                      padding: EdgeInsets.all(4),
+                                      child: Icon(Icons.delete_outline, color: AppTheme.accentRed, size: 20),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -296,41 +357,59 @@ class _VentasScreenState extends State<VentasScreen> {
 
           // --- Footer con total y botón cobrar ---
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
+              color: AppTheme.bgCard,
               borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10)],
+              border: const Border(top: BorderSide(color: AppTheme.borderColor)),
+              boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, -4))],
             ),
             child: Column(
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total:', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                    Text('S/ ${_total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
+                    const Text('Total:', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    Text('S/ ${_total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: AppTheme.accentGreen)),
                   ],
                 ),
-                const SizedBox(height: 10),
-                DropdownButton<String>(
-                  value: _metodoPago,
-                  isExpanded: true,
-                  items: ['Efectivo', 'Yape', 'Plin', 'Tarjeta'].map((m) {
-                    return DropdownMenuItem(value: m, child: Text(m));
-                  }).toList(),
-                  onChanged: (val) => setState(() => _metodoPago = val!),
+                const SizedBox(height: 12),
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppTheme.borderColor),
+                    borderRadius: BorderRadius.circular(12),
+                    color: AppTheme.bgCardHover,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _metodoPago,
+                      isExpanded: true,
+                      icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                      items: [
+                        _buildPaymentItem('Efectivo', Icons.payments_outlined),
+                        _buildPaymentItem('Yape', Icons.phone_android_outlined),
+                        _buildPaymentItem('Plin', Icons.smartphone_outlined),
+                        _buildPaymentItem('Tarjeta', Icons.credit_card_outlined),
+                      ],
+                      onChanged: (val) => setState(() => _metodoPago = val!),
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  height: 60,
-                  child: ElevatedButton(
+                  height: 56,
+                  child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blueAccent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+                      backgroundColor: _cart.isEmpty ? AppTheme.bgCardHover : AppTheme.accentGreen,
+                      foregroundColor: _cart.isEmpty ? AppTheme.textSecondary : Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      elevation: 0,
                     ),
                     onPressed: _cart.isEmpty ? null : _processSale,
-                    child: const Text('COBRAR', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white)),
+                    icon: const Icon(Icons.point_of_sale_rounded, size: 22),
+                    label: const Text('COBRAR', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1)),
                   ),
                 ),
               ],

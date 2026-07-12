@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../services/theme_service.dart';
 import '../services/auth_service.dart';
+import '../core/theme.dart';
 
 class ConfiguracionScreen extends StatefulWidget {
   const ConfiguracionScreen({super.key});
@@ -51,6 +52,11 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
     final themeService = context.watch<ThemeService>();
     final isDark = themeService.isDarkMode;
 
+    final authService = AuthService();
+    final userEmail = Supabase.instance.client.auth.currentUser?.email ?? '';
+    final empresaNombre = authService.currentEmpresaNombre ?? '';
+    final rol = authService.currentRole ?? '';
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Configuración'),
@@ -60,22 +66,63 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // SECCIÓN: Apariencia
-            const Text('Apariencia', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Card(
-              child: SwitchListTile(
-                title: const Text('Modo Oscuro'),
-                subtitle: Text(isDark ? 'Activado' : 'Desactivado'),
-                value: isDark,
-                onChanged: (val) => themeService.toggleTheme(val),
-                secondary: Icon(isDark ? Icons.dark_mode : Icons.light_mode),
+            // ── PERFIL DE USUARIO ──────────────────────────────────
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppTheme.accentGreen.withValues(alpha: 0.15), AppTheme.accentBlue.withValues(alpha: 0.08)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppTheme.accentGreen.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor: AppTheme.accentGreen.withValues(alpha: 0.2),
+                    child: Text(
+                      userEmail.isNotEmpty ? userEmail[0].toUpperCase() : '?',
+                      style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.accentGreen),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(userEmail, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14), overflow: TextOverflow.ellipsis),
+                        if (empresaNombre.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(empresaNombre, style: const TextStyle(color: AppTheme.textSecondary, fontSize: 13)),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // SECCIÓN: Seguridad
-            const Text('Seguridad', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            // ── APARIENCIA ─────────────────────────────────────────
+            _buildSectionTitle('Apariencia', Icons.palette_outlined),
+            const SizedBox(height: 10),
+            Card(
+              child: SwitchListTile(
+                title: const Text('Modo Oscuro'),
+                subtitle: Text(isDark ? 'Activado' : 'Desactivado', style: const TextStyle(color: AppTheme.textSecondary, fontSize: 12)),
+                value: isDark,
+                onChanged: (val) => themeService.toggleTheme(val),
+                activeColor: AppTheme.accentGreen,
+                secondary: Icon(isDark ? Icons.dark_mode_outlined : Icons.light_mode_outlined, color: isDark ? AppTheme.accentGreen : AppTheme.accentOrange),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // ── SEGURIDAD ──────────────────────────────────────────
+            _buildSectionTitle('Seguridad', Icons.security_outlined),
             const SizedBox(height: 10),
             Card(
               child: Padding(
@@ -83,7 +130,7 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Cambiar Contraseña', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text('Cambiar Contraseña', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _passwordController,
@@ -97,9 +144,9 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
                     const SizedBox(height: 16),
                     ElevatedButton(
                       onPressed: _isLoading ? null : _cambiarPassword,
-                      child: _isLoading 
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Text('Actualizar Contraseña'),
+                      child: _isLoading
+                          ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))
+                          : const Text('Actualizar Contraseña'),
                     ),
                   ],
                 ),
@@ -107,19 +154,34 @@ class _ConfiguracionScreenState extends State<ConfiguracionScreen> {
             ),
             const SizedBox(height: 24),
 
-            // SECCIÓN: Cuenta
-            const Text('Sesión', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            // ── SESIÓN ─────────────────────────────────────────────
+            _buildSectionTitle('Sesión', Icons.manage_accounts_outlined),
             const SizedBox(height: 10),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Cerrar Sesión', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                leading: const Icon(Icons.logout_rounded, color: AppTheme.accentRed),
+                title: const Text('Cerrar Sesión', style: TextStyle(color: AppTheme.accentRed, fontWeight: FontWeight.w600)),
+                subtitle: const Text('Salir de tu cuenta actual', style: TextStyle(fontSize: 12)),
                 onTap: _logout,
               ),
             ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title, IconData icon) {
+    return Row(
+      children: [
+        Icon(icon, size: 18, color: AppTheme.textSecondary),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textSecondary, letterSpacing: 0.8),
+        ),
+      ],
     );
   }
 
